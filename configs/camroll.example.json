@@ -1,0 +1,29 @@
+{
+  "camact_config": "configs/canonical.local.json",
+  "memory_root": "indexes/camroll/memories",
+  "memory_vlm": {
+    "backend": "openai-compatible",
+    "provider": "configured-relay",
+    "model": "deepseek-v4.1-flash",
+    "base_url": "https://vlm.example.invalid/v1",
+    "api_key_env": "CAMROLL_VLM_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600,
+    "retry_attempts": 4,
+    "max_output_tokens": null,
+    "parameters": {}
+  },
+  "embedding": {
+    "backend": "openai-compatible",
+    "provider": "configured-relay",
+    "model": "text-embedding-3-small",
+    "base_url": "https://embedding.example.invalid/v1",
+    "api_key_env": "CAMROLL_EMBEDDING_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600,
+    "retry_attempts": 4,
+    "max_output_tokens": null,
+    "dimension": 1536,
+    "parameters": {}
+  }
+}

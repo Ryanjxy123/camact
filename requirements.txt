@@ -1,0 +1,2 @@
+-r evaluation/camact_eval/requirements-evaluator.lock
+huggingface_hub==1.13.0

@@ -1,0 +1,20 @@
+# Runtime and API-backend versions for the separate Python 3.11 environment.
+torch==2.5.1
+transformers==4.45.2
+openai==3.46.0
+litellm==1.73.1
+networkx==3.4.2
+python-igraph==0.11.8
+tiktoken==0.7.0
+pydantic==2.14.3
+tenacity==8.5.0
+tqdm==4.70.1
+numpy==2.4.6
+pyarrow==26.0.1
+pandas==3.1.1
+jsonschema==4.26.0
+pillow==13.0.0
+PyYAML==6.0.3
+httpx==0.28.1
+filelock==4.2.9
+scipy==1.17.1

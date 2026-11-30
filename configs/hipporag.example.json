@@ -1,0 +1,52 @@
+{
+  "archive": "runs/hipporag2",
+  "camact_config": "configs/canonical.local.json",
+  "memory_root": "indexes/hipporag2/documents",
+  "index_root": "indexes/hipporag2/native",
+  "memory_vlm": {
+    "backend": "openai-compatible",
+    "provider": "configured-relay",
+    "model": "deepseek-v4.1-flash",
+    "base_url": "https://frozen-index-provider.invalid/v1",
+    "api_key_env": "HIPPO_DEEPSEEK_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600.0,
+    "retry_attempts": 4,
+    "max_output_tokens": null,
+    "parameters": {}
+  },
+  "embedding": {
+    "backend": "openai-compatible",
+    "provider": "configured-relay",
+    "model": "text-embedding-3-small",
+    "base_url": "https://frozen-index-provider.invalid/v1",
+    "api_key_env": "HIPPO_EMBEDDING_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600.0,
+    "retry_attempts": 4,
+    "max_output_tokens": null,
+    "dimension": 1536,
+    "parameters": {}
+  },
+  "openie": {
+    "model": "deepseek-v4.1-flash",
+    "base_url": "https://frozen-index-provider.invalid/v1",
+    "api_key_env": "HIPPO_DEEPSEEK_API_KEY",
+    "timeout_seconds": 600,
+    "retry_attempts": 4
+  },
+  "official": {
+    "openie_max_workers": 8,
+    "embedding_batch_size": 16,
+    "max_retry_attempts": 3,
+    "embedding_request_timeout": 600,
+    "retrieval_top_k": 10
+  },
+  "disk": {
+    "pause_below_gib": 5,
+    "resume_above_gib": 10,
+    "admission_below_gib": 8,
+    "check_seconds": 30,
+    "paused_review_seconds": 600
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schema_version": "camact.multi_harness_config.v1",
+  "tool_profile": "native",
+  "limits": {
+    "task_timeout_seconds": 1800,
+    "request_timeout_seconds": 600,
+    "max_agent_turns": 50,
+    "max_simulator_rounds": 10,
+    "max_output_tokens": 2048,
+    "request_attempts": 4,
+    "infrastructure_attempts": 1,
+    "parallel": 1
+  },
+  "simulator": {
+    "provider": "qwen-local",
+    "model": "Qwen3.8-27B",
+    "base_url": "https://qwen-provider.example.invalid/v1",
+    "api_key_env": "CAMACT_QWEN_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600,
+    "max_output_tokens": 2048,
+    "retry_attempts": 4,
+    "parameters": {
+      "temperature": 0
+    }
+  },
+  "judge": {
+    "provider": "qwen-local",
+    "model": "Qwen3.8-27B",
+    "base_url": "https://qwen-provider.example.invalid/v1",
+    "api_key_env": "CAMACT_QWEN_API_KEY",
+    "protocol": "openai-chat",
+    "timeout_seconds": 600,
+    "max_output_tokens": 2048,
+    "retry_attempts": 3,
+    "parameters": {
+      "temperature": 0
+    }
+  },
+  "token_tracking": {
+    "enabled": true
+  },
+  "harnesses": {
+    "claude": {
+      "provider": {
+        "provider": "deepseek-official",
+        "model": "deepseek-v4.1-flash",
+        "base_url": "https://claude-provider.example.invalid/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "protocol": "anthropic-messages",
+        "timeout_seconds": 600,
+        "max_output_tokens": 2048,
+        "retry_attempts": 4
+      }
+    },
+    "codex": {
+      "provider": {
+        "provider": "deepseek-official",
+        "model": "deepseek-v4.1-flash",
+        "base_url": "https://codex-provider.example.invalid/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "protocol": "openai-responses",
+        "timeout_seconds": 600,
+        "max_output_tokens": 2048
+      }
+    },
+    "deepseek": {
+      "provider": {
+        "provider": "deepseek-official",
+        "model": "deepseek-v4.1-flash",
+        "base_url": "https://deepseek-provider.example.invalid/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "protocol": "deepseek-messages",
+        "timeout_seconds": 600,
+        "max_output_tokens": 2048
+      }
+    },
+    "openclaw": {
+      "provider": {
+        "provider": "deepseek-official",
+        "model": "deepseek-v4.1-flash",
+        "base_url": "https://openclaw-provider.example.invalid/v1",
+        "api_key_env": "DEEPSEEK_API_KEY",
+        "protocol": "openai-chat",
+        "timeout_seconds": 600,
+        "max_output_tokens": 2048
+      }
+    }
+  }
+}

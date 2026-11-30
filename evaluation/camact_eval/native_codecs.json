@@ -1,0 +1,50 @@
+{
+  "schema_version": "camact.native_image_codecs.v1",
+  "node": {
+    "path": ".tools/node/bin/node",
+    "sha256": "e237a2839d0cbdc9a9a2adda1a184afc0f5b20306ffbe923af5686550472d8a8"
+  },
+  "codecs": {
+    "claude": {
+      "version": "2.1.160",
+      "cli": {
+        "path": ".tools/claude/node_modules/@anthropic-ai/claude-code-linux-x64/claude",
+        "sha256": "2b84cc2e04633619eab02b9f77ed00a56b64682b4fa7b3267149ee9eb1fecfc7"
+      },
+      "package": {
+        "path": ".tools/claude/node_modules/@anthropic-ai/claude-code-linux-x64/package.json",
+        "sha256": "cd2e30c80759be2aed5846b260c7d881ff9a29665bd7460c5df61381462d5027"
+      },
+      "module": {
+        "path": ".tools/visual-codecs/claude-image-processor.node",
+        "sha256": "e56566e74bdfc070a48dd17f5a7f93c7564c6c9d774d9328c64ea3e99365a434"
+      },
+      "sources": []
+    },
+    "codex": {
+      "version": "0.147.0",
+      "cli": {
+        "path": ".tools/codex/node_modules/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex",
+        "sha256": "cb0a15567e9a60a5820d54b0f6ae86d504dc3805c1eab21a47f70e3eb7b73a40"
+      },
+      "package": {
+        "path": ".tools/codex/node_modules/@openai/codex/package.json",
+        "sha256": "bbaf3b9597b54bc1d4cf4aea93870e9035629d79bdaba58234011c31f0cfcf3d"
+      },
+      "helper": {
+        "path": ".tools/visual-codecs/codex-image-replay",
+        "sha256": "f98a011201f0fa5c49d431bb462eae5a9d560640ab50cadbc2b28b314519dd0d"
+      },
+      "sources": [
+        {
+          "path": "harness/native_harness/codecs/codex/src/main.rs",
+          "sha256": "e800e6a9bdae5ff3c272aa052e97c46524b5db9c113cc3be9db0d8c8427bf323"
+        },
+        {
+          "path": "harness/native_harness/codecs/codex/Cargo.lock",
+          "sha256": "cad5de8827790c6269f6d61be9fe326b0961a6e59f87f3c8ad181ce5b0c2817b"
+        }
+      ]
+    }
+  }
+}
