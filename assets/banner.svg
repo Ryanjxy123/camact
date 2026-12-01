@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="340" viewBox="0 0 1120 340" role="img" aria-labelledby="title description">
+  <title id="title">CamAct: From Personal Visual Memories to Actions</title>
+  <desc id="description">An album leads to a closer look at a photo, then an agent conversation and a confirmed application action.</desc>
+
+  <defs>
+    <clipPath id="photo-frame">
+      <rect width="120" height="70" rx="7"/>
+    </clipPath>
+    <g id="photo" clip-path="url(#photo-frame)">
+      <path d="M0 0h120v70H0z" fill="#DFEAF0"/>
+      <circle cx="90" cy="19" r="9" fill="#DBA781"/>
+      <path d="m0 49 25-22 21 18L71 20l49 38v12H0z" fill="#A2BAC6"/>
+      <path d="m0 58 28-11 22 11 22-8 48 7v13H0z" fill="#97BAB0"/>
+      <path d="M0 65c26-11 42-6 62-2 21 4 38 0 58-7v14H0z" fill="#658E82"/>
+    </g>
+  </defs>
+
+  <rect x="1" y="1" width="1118" height="338" rx="24" fill="#F3F7F6" stroke="#C9D7D8" stroke-width="2"/>
+
+  <!-- CamAct mark -->
+  <g transform="translate(68 51)">
+    <rect width="51" height="51" rx="13" fill="#294B50"/>
+    <path d="M13 21v-7h7m11 0h7v7M13 31v7h7" fill="none" stroke="#D5E9E5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m17 31 7-7 5 5" fill="none" stroke="#D5E9E5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="31" cy="21" r="2" fill="#E2B18B"/>
+    <path d="m29 34 4 4 7-8" fill="none" stroke="#9DD6BF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+    <text x="64" y="188" fill="#172D37" font-size="83" font-weight="750" letter-spacing="-3">CamAct</text>
+    <text x="68" y="234" fill="#3D5862" font-size="31" font-weight="520">From Personal Visual</text>
+    <text x="68" y="270" fill="#3D5862" font-size="31" font-weight="520">Memories to Actions</text>
+  </g>
+
+  <rect x="514" y="45" width="550" height="250" rx="21" fill="#E7F0EE" stroke="#CCDDDA"/>
+
+  <!-- Connections between the album, evidence, and application -->
+  <g fill="none" stroke="#6D928E" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M689 171h28m-6-6 6 6-6 6"/>
+    <path d="M880 171h28m-6-6 6 6-6 6"/>
+  </g>
+
+  <!-- Personal album -->
+  <g transform="translate(547 111)">
+    <rect x="8" y="-8" width="124" height="122" rx="13" transform="rotate(-10 70 53)" fill="#CFDEE0" stroke="#9BB6BC" stroke-width="1.5"/>
+    <rect x="3" y="-3" width="128" height="123" rx="13" transform="rotate(-5 67 59)" fill="#E0EBEB" stroke="#9BB6BC" stroke-width="1.5"/>
+    <rect width="132" height="125" rx="13" fill="#FCFDFC" stroke="#A1B9BD" stroke-width="1.5"/>
+    <use href="#photo" transform="translate(11 11) scale(.91667 .88571)"/>
+    <rect x="11" y="82" width="50" height="32" rx="5" fill="#E6EEE8"/>
+    <path d="m16 106 13-11 9 7 7-10 11 14z" fill="#A7BEB1"/>
+    <rect x="69" y="82" width="52" height="32" rx="5" fill="#E1EAF0"/>
+    <path d="M76 103c7 0 8-11 15-11s8 10 23 10" fill="none" stroke="#8DA8B8" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Visual evidence inspection -->
+  <g transform="translate(733 94)">
+    <rect width="137" height="144" rx="14" fill="#FCFDFC" stroke="#9CB9B5" stroke-width="1.5"/>
+    <circle cx="17" cy="17" r="4" fill="#629383"/>
+    <path d="M28 17h36" stroke="#B1C7C7" stroke-width="4" stroke-linecap="round"/>
+    <use href="#photo" transform="translate(9 33) scale(.99167 1.12)"/>
+    <path d="M18 53V42h11m79 0h11v11m0 29v11h-11m-79 0H18V82" fill="none" stroke="#345F58" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 127h49" stroke="#BCCECE" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="112" cy="107" r="20" fill="#CFE5DD" fill-opacity=".95" stroke="#4B756C" stroke-width="2.2"/>
+    <circle cx="110" cy="105" r="7.5" fill="none" stroke="#365C54" stroke-width="2.5"/>
+    <path d="m116 111 6 6" stroke="#365C54" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Agent conversation and verified application action -->
+  <g transform="translate(922 114)">
+    <rect width="109" height="117" rx="12" fill="#FCFDFC" stroke="#9CB9B5" stroke-width="1.5"/>
+    <path d="M0 24h109" stroke="#D1E1DF" stroke-width="1.5"/>
+    <circle cx="17" cy="12" r="2.4" fill="#85A4A5"/>
+    <circle cx="25.5" cy="12" r="2.4" fill="#B3C8C7"/>
+    <path d="M14 38h55m-55 10h76" stroke="#AFC5C6" stroke-width="3.8" stroke-linecap="round"/>
+    <rect x="13" y="59" width="83" height="32" rx="6" fill="#E0EEE7"/>
+    <rect x="20" y="65" width="18" height="20" rx="3" fill="#86AEA0"/>
+    <path d="M45 70h38m-38 10h26" stroke="#739D91" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="104" cy="105" r="18" fill="#397568" stroke="#E7F0EE" stroke-width="3"/>
+    <path d="m97 105 5 5 9-10" fill="none" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(944 77)">
+    <path d="M11 0h60a11 11 0 0 1 11 11v14a11 11 0 0 1-11 11H29l-10 8v-8h-8A11 11 0 0 1 0 25V11A11 11 0 0 1 11 0z" fill="#FCFDFC" stroke="#9CB9B5" stroke-width="1.5"/>
+    <path d="M14 13h49M14 23h35" stroke="#82A4A4" stroke-width="3.4" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,131 +1,167 @@
-# CamAct
+<p align="center">
+  <img src="assets/banner.svg" alt="CamAct: From Personal Visual Memories to Actions" width="100%">
+</p>
 
-CamAct evaluates whether a multimodal agent can retrieve relevant evidence from a
-personal photo album and carry out the user's request in simulated applications.
-Hard400 contains 400 tasks across 20 users, with single-turn, history-dependent,
-and multi-turn interactions. CLAR maintains an evidence state over tool
-observations and feeds retrieval and action progress back to the agent while
-retaining the original conversation and visual inputs.
+<!-- Resource badge URLs
+Paper = (add the arXiv URL after publication)
+Project Page = https://ryanjxy123.github.io/camact/
+Leaderboard = https://ryanjxy123.github.io/camact/leaderboard/
+-->
+<p align="center">
+  <img src="https://img.shields.io/badge/arXiv-Paper%20%C2%B7%20Soon-586875?style=flat-square&amp;labelColor=293E4A" alt="arXiv Paper (coming soon)" height="20">
+  <a href="https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark"><img src="https://img.shields.io/badge/Dataset-CamAct--Benchmark-E9C77F?style=flat-square&amp;labelColor=293E4A&amp;logo=huggingface&amp;logoColor=F4D58F" alt="Dataset | CamAct-Benchmark" height="20"></a>
+  <img src="https://img.shields.io/badge/Project-Page%20%C2%B7%20Soon-586875?style=flat-square&amp;labelColor=293E4A" alt="Project Page (coming soon)" height="20">
+  <img src="https://img.shields.io/badge/Benchmark-Leaderboard%20%C2%B7%20Soon-586875?style=flat-square&amp;labelColor=293E4A" alt="Benchmark Leaderboard (coming soon)" height="20">
+</p>
+
+## Overview
+
+CamAct evaluates whether an agent can draw on a personal photo album to carry out
+a user's request in a simulated application. It extends personal camera roll VQA
+from answering questions about photos to finding the visual evidence for an
+action and completing it in an application. CamAct-CLAR is an agent harness that
+uses visual evidence, user requirements, and action results to guide each turn.
+
+## CamAct Benchmark
+
+The **Hard400** test split contains **400 tasks** (20 per user), grounded in
+**15,606 album photos** from **20 users**, with **2,424 rubric checks**. Each
+task pairs an album and user request with a simulated workspace, application
+tools, and a human-reviewed rubric.
+
+| Task group | Requested outcomes |
+| --- | --- |
+| Share and communicate | Direct photo sharing, contextual replies, photo publishing, and cross-event storytelling |
+| Curate and organize | Album organization and experience archiving |
+| Plan and coordinate | Preparation checklists, scheduling, and service planning |
+
+The benchmark includes **134 single-turn** tasks with requirements stated up
+front, **133 history-dependent** tasks that refer to earlier conversations,
+and **133 multi-turn** tasks where a simulated user can clarify or refine the
+request before the agent acts.
+
+The official evaluator uses both the interaction trace and the final application
+state. Deterministic checks verify tool use, execution order, and saved records.
+A model judge assesses requirements that call for semantic or visual interpretation.
+
+- **Step Reward (/100)** averages task scores computed from weighted rubric checks.
+- **Pass Rate (%)** is the percentage of tasks that earn full credit on every rubric check.
+
+Valid agent failures count toward both metrics. Infrastructure failures are
+reported separately and excluded from both denominators.
+
+## CamAct-CLAR
+
+**Closed-Loop Action-Guided Retrieval** connects album retrieval to progress on
+the requested action. The agent can search metadata, browse thumbnail grids,
+read a photo's metadata, and inspect originals through `album_search`,
+`album_browse`, `album_get_metadata`, and `image_view`.
+
+After tool results and user replies, an observer tracks candidate photos,
+originals delivered to the model, user requirements, and application receipts.
+The harness generates feedback from this record without an additional model
+call. The agent receives it alongside the full interaction history and can
+use it to decide whether to retrieve, clarify, act, or verify a saved result.
 
 ## Installation
 
-Use Linux and Python 3.13. The formal evaluator uses the checked-in dependency
-lock, verified with Python 3.13.11. Run the module commands from the checkout in
-an activated virtual environment.
+Use Linux with Git, Bash, and Python 3.13 with `venv` and `pip`. The evaluator
+dependency lock was verified on Python 3.13.11. Run commands from the repository
+root in the activated environment.
 
 ```bash
+git clone https://github.com/Ryanjxy123/camact.git
+cd camact
 python3.13 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-The default CamAct harness, CLAR, and the evaluator use these dependencies.
-Install the optional runtime for a Baseline when you need it.
+This installs the dependencies for CLAR, the canonical harness, and the Unified
+Evaluator. Additional runtimes are listed under [Optional harnesses](#optional-harnesses).
 
-## Dataset preparation
+## Dataset Preparation
 
-Download the [CamAct Benchmark](https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark)
-at revision `8db6589a9cfe0cffa8473d6221fea6412091eff7` (about 2.34 GB).
+The benchmark data is distributed on Hugging Face. The repository downloader verifies
+Hard400 revision `8db6589a9cfe0cffa8473d6221fea6412091eff7` and prints the
+snapshot path. [CamAct-Benchmark on Hugging Face](https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark)
 
 ```bash
 python scripts/download_benchmark.py
 ```
 
-The script prints the verified snapshot location. The default is
-`data/Ryanjxy--CamAct-Benchmark-7574a0301bfc/<revision>/snapshot/`.
-The runtime and evaluator read `tasks/`, `users/`, `tasks.jsonl`, and scoring
-metadata from that snapshot. Rerunning the downloader reuses verified files.
-Use `--offline` to check an existing download cache.
+The default cache is `data/`. A verified snapshot contains `tasks/`, `users/`,
+`tasks.jsonl`, and scoring metadata. Use `--data-dir` for an alternate cache,
+`--offline` to check a populated cache, or
+`python scripts/download_benchmark.py --snapshot /path/to/snapshot` to verify
+an independently downloaded snapshot. Set `CAMACT_BENCHMARK_ROOT` to the
+printed snapshot path when using an alternate location. Run and evaluation
+commands also accept `--benchmark-root`.
 
-Use `--data-dir` to place the cache elsewhere. To reuse a complete snapshot
-downloaded independently with Hugging Face's `--local-dir`, verify it and set
-the dataset location.
-
-```bash
-export CAMACT_BENCHMARK_ROOT="$(python scripts/download_benchmark.py --snapshot /path/to/snapshot)"
-```
-
-The run commands also accept `--benchmark-root`. You can set `benchmark_root`
-in the role configuration. Relative dataset and optional runtime paths are
-resolved from the checkout. Use the same snapshot for execution and scoring.
-
-## Model configuration
+## Model Configuration
 
 ```bash
 cp configs/canonical.example.json configs/canonical.local.json
+export DEEPSEEK_API_KEY='<agent-api-key>'
+export CAMACT_QWEN_API_KEY='<simulator-and-judge-api-key>'
 ```
 
-Set the Agent, Simulator, and Judge `base_url`, `model`, `protocol`, and
-`api_key_env` in the local JSON file. Export the credentials under those names.
-The Simulator is used by multi-turn tasks. The Simulator and Judge use
-OpenAI-compatible Chat. The Agent template uses `deepseek-v4.1-flash`.
-Choose a provider that supports the configured Agent protocol, tools, and images.
-`limits` provides turn budgets, task timeouts, and default concurrency. Each role
-has its own request timeout, retry count, and output token budget. See
-[.env.example](.env.example) for environment variables.
+In `configs/canonical.local.json`, set each role's `base_url`, `model`,
+`protocol`, and `api_key_env` for your provider. The agent needs image inputs
+and native tool calling. Its supported protocols are `openai-chat`,
+`openai-responses`, `anthropic-messages`, and `google-generative-language`.
+The simulator is used for multi-turn tasks. Both the simulator and judge
+use `openai-chat`. Export the credentials under the configured
+`api_key_env` names. [Environment variables](.env.example)
 
-## Quick start
+## Quick Start
+
+Run one Hard400 task with CamAct-CLAR.
 
 ```bash
-python -m camact_harness run --config configs/canonical.local.json \
-  --user-id 10129939_N08 --tasks task_001 --run-dir runs/canonical-one --save-artifacts
-
 python -m harness.clar run --config configs/canonical.local.json \
   --user-id 10129939_N08 --tasks task_001 --run-dir runs/clar-one
 ```
 
-Both commands invoke the official evaluator and write `result.json` and
-`summary.json`. Use `--save-artifacts` to retain execution and visual evidence
-for independent scoring. CLAR enables retention by default.
+CLAR runs the official evaluator, retains the execution and visual evidence,
+and writes `result.json` and `summary.json` under `runs/clar-one/`. The canonical
+entry point, `python -m camact_harness run`, accepts the same flags. Add
+`--save-artifacts` to a canonical run to retain evidence for rescoring.
 
-## Benchmark evaluation
+## Benchmark Evaluation
 
-The dispatcher accepts user IDs and task folders or canonical task IDs. Use
-`--dry-run` to check the selection and resolved commands.
+Use the dispatcher for a task subset or the full benchmark. It accepts task
+folders or canonical task IDs with `--tasks`. Omit `--tasks` to run all tasks
+for the selected users. Add `--dry-run` to preview selection and commands
+without making model requests.
 
 ```bash
 python scripts/run_benchmark.py --harness clar --config configs/canonical.local.json \
   --users 10129939_N08 --tasks task_001 task_003 --parallel 2 --output runs/clar-subset
 
-python scripts/run_benchmark.py --harness canonical --config configs/canonical.local.json \
-  --all-users --parallel 6 --output runs/canonical-hard400
+python scripts/run_benchmark.py --harness clar --config configs/canonical.local.json \
+  --all-users --parallel 6 --output runs/clar-hard400
 ```
 
-The dispatcher uses the official task-level Step Reward and Pass Rate
-aggregation. Its `summary.json` includes the effective scoring denominator
-and missing or infrastructure-failed tasks.
+The output `summary.json` reports Step Reward, Pass Rate, the effective
+denominator, and missing or infrastructure-failed tasks. Use `--harness canonical`
+with the same config to run the canonical baseline.
 
-Score external agent evidence through the Unified Evaluator. Set the Judge
-variables in `.env.example` when using `--judge env`. An external input is a
-Standard Run Artifact JSON or JSONL with a trusted episode, final state and
-locatable attachments. The contract is defined in
-[evaluation/camact_eval/schema.py](evaluation/camact_eval/schema.py).
+To rescore the saved CLAR episode with the configured judge and the same
+dataset snapshot, run the command below. The result is written to
+`runs/clar-one/rescore/result.json`.
 
 ```bash
-python -m camact_eval evaluate --adapter external --judge env \
-  --input runs/canonical-one/runs/execution/standard_run_artifacts.jsonl \
-  --output runs/canonical-one/rescore.json
-
 python -m harness.clar evaluate --config configs/canonical.local.json --run-dir runs/clar-one
 ```
 
-Use `--judge off` for deterministic-only evaluation. Tasks that require
-unavailable Judge or visual evidence are reported as infrastructure failures.
+### Optional harnesses
 
-## Baselines
+<details>
+<summary>CamRoll</summary>
 
-All examples use the same Hard400 publication. The frozen retrieval indexes
-used in the paper require separately supplied resources. A newly built CamRoll
-index uses the providers and source revision configured for that run.
-
-### CamRoll
-
-Place the upstream Git checkout at `external/camroll` or set `CAMROLL_SOURCE`.
-The default revision is `4f7e5cf1cc597ef1f3877036724ed00a2ff9f2db`. If you
-intentionally use a different revision, set `CAMROLL_REVISION` to match it.
-Install CamRoll in a separate Python 3.13 environment. Its API SDK requires
-a different IDNA version from the evaluator lock. The adapter loads the
-upstream package from the checkout and can use its NumPy vector backend.
+Use a separate Python 3.13 environment for CamRoll's locked dependencies
+and keep the Unified Evaluator in the main environment.
 
 ```bash
 mkdir -p external
@@ -138,27 +174,23 @@ cp configs/camroll.example.json configs/camroll.local.json
 .venv-camroll/bin/python -m harness.camroll verify-source
 ```
 
-Configure the memory VLM, embedding service, and canonical role config.
-The online preflight and memory build make provider requests. The memory is
-written to `memory_root`, which defaults to `indexes/camroll/memories`.
-Use `--resume` with `memory-build` to continue an interrupted build.
+Configure `camact_config`, `memory_vlm`, and `embedding` in the local template.
+Set `memory_root` to a compatible frozen memory or build one with the configured
+providers. Use `--resume` to continue a partial build.
 
 ```bash
 .venv-camroll/bin/python -m harness.camroll --config configs/camroll.local.json \
-  preflight --online --archive runs/camroll-protocol
-.venv-camroll/bin/python -m harness.camroll --config configs/camroll.local.json \
   memory-build --user 10129939_N08
-.venv-camroll/bin/python -m harness.camroll --config configs/camroll.local.json \
-  memory-check --user 10129939_N08
 python scripts/run_benchmark.py --harness camroll --config configs/camroll.local.json \
   --python .venv-camroll/bin/python --users 10129939_N08 --tasks task_001 --output runs/camroll-one
 ```
 
-### HippoRAG2 MM-RAG
+</details>
 
-Install the upstream API backend into a separate Python 3.11 environment.
-The adapter uses the pinned upstream graph retrieval and injects captions and
-original images once per task.
+<details>
+<summary>HippoRAG2 MM-RAG</summary>
+
+Install the pinned API backend in a separate Python 3.11 environment.
 
 ```bash
 mkdir -p external
@@ -167,76 +199,100 @@ git -C external/HippoRAG checkout --detach d5c8329422e0a0b834a15874545cb6a74b4f9
 python3.11 -m venv .venv-hipporag
 .venv-hipporag/bin/python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 .venv-hipporag/bin/python -m pip install -r harness/hipporag2/requirements.lock -e external/HippoRAG
-cp configs/hipporag.example.json configs/hipporag.local.json
 export CAMACT_EVALUATOR_PYTHON="$PWD/.venv/bin/python"
+cp configs/hipporag.example.json configs/hipporag.local.json
 ```
 
-Set `memory_root` to a frozen document export containing
-`<user>/documents.json` and `<user>/caption_manifest.json`. Set `index_root`
-to the corresponding native index with `<user>/build_manifest.json` and
-the saved OpenIE, graph, and embedding stores. The adapter verifies the
-configuration, commit, caption identity, and index file hashes. Configure
-`openie`, `embedding`, and the model endpoints to match that index. If using a
-separate query endpoint, `online_embedding` must use the same model and
-dimension. These resources are required from a compatible external build.
-`HIPPO_RAG_SOURCE` and `HIPPO_RAG_REVISION` select an alternate upstream
-checkout and revision.
+Set `memory_root` to the frozen per-user document exports and `index_root` to
+their corresponding native indexes. Configure `camact_config`, `openie`, and
+`embedding` in the local template to match these resources.
 
 ```bash
 .venv-hipporag/bin/python -m harness.hipporag2 --config configs/hipporag.local.json \
   index-check --user 20198157_N00
 python scripts/run_benchmark.py --harness hipporag2 --config configs/hipporag.local.json \
-  --python .venv-hipporag/bin/python --users 20198157_N00 --tasks task_003 \
-  --output runs/hipporag-one
+  --python .venv-hipporag/bin/python --users 20198157_N00 --tasks task_003 --output runs/hipporag-one
 ```
 
-### Claude Code, Codex, dsh, and OpenClaw
+</details>
 
-Use Linux x86-64 and Bubblewrap with user namespaces enabled. The installer
-installs each selected official CLI under `.tools/` with its pinned Node runtime.
-Use `--gvisor` to install the optional gVisor backend and set the selected
-harness's `sandbox_backend` to `gvisor`. The sandbox requires a host that
-allows its user namespaces and filesystem mounts. For exact Codex image replay, install
-Rust 1.90.0 and pass `--codecs` when installing Codex. Some native visual record
-types require the original pinned FFmpeg build, selectable via `CAMACT_FFMPEG`.
+<details>
+<summary>Claude Code, Codex, dsh, and OpenClaw</summary>
+
+Use Linux x86-64 with Bubblewrap and user namespaces enabled. The installer
+uses `tar` and installs the pinned Node runtime and the selected CLI under
+`.tools/`. The installer and dispatcher accept `claude-code`, `codex`,
+`dsh`, and `openclaw`.
 
 ```bash
-scripts/install_runtimes.sh codex
+bash scripts/install_runtimes.sh codex
 cp configs/native.example.json configs/native.local.json
+```
+
+Configure the chosen harness's `provider` and the simulator and judge roles
+in the local JSON. The template uses Anthropic Messages for Claude Code,
+OpenAI Responses for Codex, DeepSeek Messages for dsh, and OpenAI-compatible
+Chat for OpenClaw.
+
+```bash
 python -m harness.native_harness.cli --config configs/native.local.json check-config
 python scripts/run_benchmark.py --harness codex --config configs/native.local.json \
   --users 10129939_N08 --tasks task_001 --output runs/codex-one
 ```
 
-The installer and dispatcher also accept `claude-code`, `dsh`, and
-`openclaw`. Set the selected harness's `provider` settings for its protocol
-(Anthropic Messages for Claude Code, OpenAI Responses for Codex,
-DeepSeek Messages for dsh, and the configured compatible API for OpenClaw).
-Set the Simulator and Judge settings in the same file. To supply an existing installation,
-set `executable` and its dedicated `runtime_roots` in that harness entry.
-The sandbox receives the current task's permitted album and public context.
-Provider credentials are held by the host relay. OpenClaw uses a private tmpfs
-when the configured temporary directory is outside ext4.
+For exact Codex image replay, install Rust 1.90.0 and pass `--codecs` when
+installing Codex. Some native visual records require the pinned FFmpeg build,
+selectable via `CAMACT_FFMPEG`.
 
-## Repository structure
+</details>
 
-| Path | Contents |
-| --- | --- |
-| `benchmark/` | Canonical task loop, simulated services, and scoring rules |
-| `harness/` | CLAR, the default harness, and Baseline adapters |
-| `evaluation/` | Unified Evaluator, artifact adapters, and visual verification |
-| `configs/` | Local configuration templates |
-| `scripts/` | Dataset, runtime installation, and benchmark entry points |
+## Reproducing Results
+
+For the paper's main comparison, use the pinned Hard400 snapshot, DeepSeek-V4.1-Flash
+as the agent, and Qwen3.8-27B at temperature 0 as both simulator and judge.
+The paper uses 50 agent steps, 10 simulator replies, a 30-minute task timeout,
+and an agent output budget of 2,048 tokens per request. These settings are in
+`configs/canonical.example.json` and `configs/native.example.json`. Use the
+full-benchmark command above with the corresponding harness and config.
+
+| Harness | Pass Rate (%) | Step Reward (/100) | Agent tokens (M) |
+| --- | ---: | ---: | ---: |
+| CamAct-CLAR | **69.25** | **87.32** | 167.70 |
+| Codex | 58.50 | 68.43 | 494.23 |
+| CamRoll | 52.25 | 78.53 | 175.32 |
+
+Matching the CamRoll and HippoRAG2 experiments requires the frozen retrieval
+resources used in the paper. Self-RAG, LightMem, Mem0, and the CLAR tools-only
+ablation require experiment code or configurations beyond this release.
+
+## Repository Structure
+
+```text
+benchmark/              Task runtime, simulated services, and scoring
+harness/clar/           CamAct-CLAR
+harness/baseline/       Canonical agent harness
+harness/camroll/        CamRoll adapter
+harness/hipporag2/      HippoRAG2 multimodal adapter
+harness/native_harness/ Native CLI harnesses
+evaluation/camact_eval/ Unified Evaluator and visual verification
+configs/                Model and runtime templates
+scripts/                Dataset download, runtime install, and benchmark dispatch
+```
 
 ## Acknowledgements
 
-CamAct uses components and ideas from CamRoll, HippoRAG2, τ-bench, and
-Claw-Eval. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution
-and license terms.
+CamAct builds on CamRoll's work on personal camera roll VQA and uses its photo
+albums. The CamRoll baseline connects the upstream memory builder and retrieval
+tools to CamAct's simulated applications. [CamRoll project](https://github.com/thaoshibe/camroll)
 
-## Citation and license
+CamAct also draws on HippoRAG2, τ-bench, and Claw-Eval. The repository license
+covers original CamAct material. Upstream components retain their respective
+terms and attribution. [Third-party notices](THIRD_PARTY_NOTICES.md)
 
-The CamAct paper citation and repository license are pending confirmation.
-The [dataset page](https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark)
-is the source for the released task data. See [LICENSE](LICENSE) for repository
-license status.
+## Citation
+
+Coming soon.
+
+## License
+
+[Attribution-NonCommercial-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-nc-sa/4.0/)
