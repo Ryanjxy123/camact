@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="CamAct: From Personal Visual Memories to Actions" width="100%">
+  <img src="assets/banner.png" alt="CamAct: From Personal Visual Memories to Actions" width="100%">
 </p>
 
 <!-- Resource badge URLs
