@@ -6,7 +6,7 @@ import json
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True)
-    parser.add_argument('--benchmark-root', help='Verified Hard400 snapshot')
+    parser.add_argument('--benchmark-root', help='Verified Benchmark snapshot')
     commands = parser.add_subparsers(dest='command', required=True)
     check = commands.add_parser('index-check')
     check.add_argument('--user', required=True)

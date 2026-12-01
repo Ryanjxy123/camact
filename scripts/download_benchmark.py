@@ -1,4 +1,4 @@
-"""Complete, commit-pinned Hugging Face dataset cache (never bundled in the image).
+"""Download and verify the CamAct-Benchmark dataset from Hugging Face.
 
 ``ensure`` returns only a fully hashed snapshot. Evaluations must use ``lease``
 for their whole lifetime: its shared advisory lock blocks download/repair of the
@@ -23,12 +23,13 @@ import time
 from typing import Iterator
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmark.paths import DEFAULT_DATA_DIR, HF_REPO, HF_REVISION, project_path, validate_release
+from benchmark.paths import (
+    CACHE_SCHEMA, COMMIT_SHA, DEFAULT_DATA_DIR, HF_REPO, cache_repository,
+    cached_revision, dataset_checksums, project_path, validate_release,
+)
 
 DEFAULT_REPO = HF_REPO
-DEFAULT_REVISION = HF_REVISION
 HF_ENDPOINT = "https://huggingface.co"
-SCHEMA = "camact.benchmark-cache.v1"
 
 
 class BenchmarkError(RuntimeError):
@@ -98,10 +99,10 @@ def _quiet_hf() -> None:
     hub_logging.disable_propagation()
 
 
-def _identity(repo_id: str, revision: str) -> None:
+def _identity(repo_id: str, revision: str | None = None) -> None:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*", repo_id):
         raise BenchmarkError("HF repository must be an owner/name dataset identifier")
-    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+    if revision is not None and not COMMIT_SHA.fullmatch(revision):
         raise BenchmarkError("Benchmark revision must be an immutable 40-character commit SHA")
 
 
@@ -152,7 +153,7 @@ def _location(cache_root: Path | str, repo_id: str, revision: str) -> tuple[Path
     _identity(repo_id, revision)
     root = Path(cache_root).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
-    repository = root / (repo_id.replace("/", "--") + "-" + hashlib.sha256(repo_id.encode()).hexdigest()[:12])
+    repository = cache_repository(root, repo_id)
     if repository.is_symlink():
         raise BenchmarkError("Benchmark repository cache must not be a symbolic link")
     repository.mkdir(exist_ok=True)
@@ -178,7 +179,7 @@ def _lock(cache_root: Path | str, repo_id: str, revision: str, *, shared: bool =
 
 
 def _validate_manifest(value: dict, repo_id: str, revision: str) -> dict:
-    if (value.get("schema") != SCHEMA or value.get("repo_id") != repo_id
+    if (value.get("schema") != CACHE_SCHEMA or value.get("repo_id") != repo_id
             or value.get("revision") != revision or not isinstance(value.get("files"), dict)
             or not value["files"]):
         raise BenchmarkError("Benchmark manifest does not match the requested repository and commit")
@@ -194,16 +195,38 @@ def _validate_manifest(value: dict, repo_id: str, revision: str) -> dict:
     return value
 
 
-def _metadata(repo_id: str, revision: str, *, token: str | bool = False) -> dict:
+def _dataset_info(repo_id: str, revision: str | None, *, token: str | bool, **kwargs):
     from huggingface_hub import HfApi
     _quiet_hf()
     try:
-        info = HfApi(endpoint=HF_ENDPOINT, token=token).dataset_info(
-            repo_id, revision=revision, files_metadata=True, token=token)
+        return HfApi(endpoint=HF_ENDPOINT, token=token).dataset_info(
+            repo_id, revision=revision, token=token, **kwargs)
     except Exception as exc:
-        raise BenchmarkError("Cannot fetch pinned HF dataset metadata (" + _error_type(exc) + ")") from None
+        raise BenchmarkError("Cannot fetch Hugging Face dataset metadata (" + _error_type(exc) + ")") from None
+
+
+def _resolve_revision(cache_root: Path, repo_id: str, revision: str | None, *,
+                      offline: bool, token: str | bool) -> str:
+    _identity(repo_id)
+    if revision is not None and COMMIT_SHA.fullmatch(revision):
+        return revision
+    if offline:
+        if revision is not None:
+            raise BenchmarkError("Use a cached commit SHA with --revision in offline mode")
+        cached = cached_revision(cache_repository(cache_root, repo_id), repo_id)
+        if cached is None:
+            raise BenchmarkError("No active Benchmark snapshot is cached. Download the dataset or select a cached commit.")
+        return cached
+    resolved = _dataset_info(repo_id, revision, token=token, expand=["sha"]).sha
+    if not isinstance(resolved, str) or not COMMIT_SHA.fullmatch(resolved):
+        raise BenchmarkError("Hugging Face did not resolve the Benchmark revision to a commit")
+    return resolved
+
+
+def _metadata(repo_id: str, revision: str, *, token: str | bool = False) -> dict:
+    info = _dataset_info(repo_id, revision, token=token, files_metadata=True)
     if info.sha != revision:
-        raise BenchmarkError("HF resolved a different commit; evaluation is prohibited")
+        raise BenchmarkError("Hugging Face file metadata does not match the resolved Benchmark commit")
     files = {}
     for sibling in info.siblings or []:
         name = _relative(sibling.rfilename)
@@ -213,7 +236,7 @@ def _metadata(repo_id: str, revision: str, *, token: str | bool = False) -> dict
         lfs_hash = (lfs.get("sha256") if isinstance(lfs, dict) else getattr(lfs, "sha256", None)) if lfs else None
         files[name] = {"size": sibling.size, "algorithm": "sha256" if lfs_hash else "git-sha1",
                        "digest": lfs_hash or sibling.blob_id}
-    return _validate_manifest({"schema": SCHEMA, "repo_id": repo_id,
+    return _validate_manifest({"schema": CACHE_SCHEMA, "repo_id": repo_id,
                                "revision": revision, "files": files}, repo_id, revision)
 
 
@@ -228,7 +251,7 @@ def _manifest(directory: Path, repo_id: str, revision: str, offline: bool, *, to
             if offline:
                 raise BenchmarkError("Cached benchmark manifest is invalid in offline mode") from None
     if offline:
-        raise BenchmarkError("No complete pinned benchmark manifest is available offline")
+        raise BenchmarkError("No complete Benchmark manifest is available offline")
     value = _metadata(repo_id, revision, token=token)
     _atomic(path, value)
     return value
@@ -304,7 +327,7 @@ def _download(snapshot: Path, damaged: list[str], repo_id: str, revision: str, m
             scheduled = max(current + delay, next_request)
             next_request = scheduled + (0.2 if token else 0.4)
         if stopped.wait(max(0.0, scheduled - current)):
-            raise BenchmarkError("Pinned benchmark download stopped before completion")
+            raise BenchmarkError("Benchmark download stopped before completion")
 
     def worker() -> None:
         try:
@@ -368,18 +391,19 @@ def _ensure_locked(directory: Path, repo_id: str, revision: str, offline: bool, 
     if damaged:
         marker.unlink(missing_ok=True)
         if offline:
-            raise BenchmarkError(f"Pinned benchmark is incomplete or damaged ({len(damaged)} files); offline start prohibited")
+            raise BenchmarkError(f"Cached Benchmark is incomplete or damaged ({len(damaged)} files)")
         try:
             _download(snapshot, damaged, repo_id, revision, max_workers, token=token)
         except BenchmarkError:
             raise
         except Exception as exc:
-            raise BenchmarkError("Pinned benchmark download failed (" + _error_type(exc) + "); start prohibited") from None
+            raise BenchmarkError("Benchmark download failed (" + _error_type(exc) + ")") from None
         damaged = _verify(snapshot, manifest)
         if damaged:
-            raise BenchmarkError(f"Pinned benchmark integrity check failed ({len(damaged)} files); start prohibited")
+            raise BenchmarkError(f"Benchmark integrity check failed ({len(damaged)} files)")
+    validate_release(snapshot, available_files=manifest["files"])
     encoded = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
-    completion = {"schema": SCHEMA, "repo_id": repo_id, "revision": revision,
+    completion = {"schema": CACHE_SCHEMA, "repo_id": repo_id, "revision": revision,
                   "file_count": len(manifest["files"]),
                   "total_bytes": sum(item["size"] for item in manifest["files"].values()),
                   "manifest_sha256": hashlib.sha256(encoded).hexdigest()}
@@ -388,7 +412,7 @@ def _ensure_locked(directory: Path, repo_id: str, revision: str, offline: bool, 
     return snapshot
 
 
-def ensure(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str = DEFAULT_REVISION,
+def ensure(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str | None = None,
            *, offline: bool = False, max_workers: int = 8, token_file: Path | str | None = None) -> Path:
     """Download/repair as needed and return a fully locally verified snapshot."""
     with lease(cache_root, repo_id, revision, offline=offline, max_workers=max_workers, token_file=token_file) as snapshot:
@@ -396,11 +420,14 @@ def ensure(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str = 
 
 
 @contextmanager
-def lease(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str = DEFAULT_REVISION,
+def lease(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str | None = None,
           *, offline: bool = False, max_workers: int = 8, token_file: Path | str | None = None) -> Iterator[Path]:
-    """Verify a fixed commit, then retain its shared lock for the whole run."""
+    """Resolve and verify a dataset revision, then keep its snapshot locked."""
     if not 1 <= max_workers <= 64:
         raise BenchmarkError("HF download worker count must be between 1 and 64")
+    cache_root = Path(cache_root).expanduser().resolve()
+    token = False if offline else _token(token_file)
+    revision = _resolve_revision(cache_root, repo_id, revision, offline=offline, token=token)
     with _lock(cache_root, repo_id, revision, shared=True) as (directory, descriptor):
         marker = directory / "complete.json"
         ready = False
@@ -409,7 +436,7 @@ def lease(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str = D
                 cached = _manifest(directory, repo_id, revision, offline=True)
                 state = json.loads(marker.read_text(encoding="utf-8"))
                 encoded = json.dumps(cached, sort_keys=True, separators=(",", ":")).encode()
-                current = (state.get("schema") == SCHEMA and state.get("repo_id") == repo_id
+                current = (state.get("schema") == CACHE_SCHEMA and state.get("repo_id") == repo_id
                            and state.get("revision") == revision
                            and state.get("manifest_sha256") == hashlib.sha256(encoded).hexdigest())
                 ready = current and not _verify(directory / "snapshot", cached)
@@ -420,33 +447,34 @@ def lease(cache_root: Path | str, repo_id: str = DEFAULT_REPO, revision: str = D
                 # be repaired while another evaluation holds a shared lease.
                 pass
         if ready:
-            yield directory / "snapshot"
-            return
-        fcntl.flock(descriptor, fcntl.LOCK_EX)
-        token = False if offline else _token(token_file)
-        snapshot = _ensure_locked(directory, repo_id, revision, offline, max_workers, token=token)
-        fcntl.flock(descriptor, fcntl.LOCK_SH)
+            snapshot = validate_release(directory / "snapshot", available_files=cached["files"])
+        else:
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+            snapshot = _ensure_locked(directory, repo_id, revision, offline, max_workers, token=token)
+            fcntl.flock(descriptor, fcntl.LOCK_SH)
+        _atomic(directory.parent / "current.json", {"revision": revision})
         yield snapshot
 
 
 def verify_release_snapshot(snapshot: Path) -> Path:
     snapshot = validate_release(snapshot)
-    files = json.loads((snapshot / "checksums.json").read_bytes())["files"]
-    for relative, entry in files.items():
+    for relative, entry in dataset_checksums(snapshot).items():
         path = _plain_path(snapshot, relative)
-        if not path.is_file() or path.stat().st_size != entry["size"]:
-            raise BenchmarkError(f"Missing or incomplete release file: {relative}")
+        if not isinstance(entry, dict) or not path.is_file() or path.stat().st_size != entry.get("size"):
+            raise BenchmarkError(f"Missing or incomplete Benchmark file: {relative}")
         with path.open("rb") as stream:
-            if hashlib.file_digest(stream, "sha256").hexdigest() != entry["sha256"]:
-                raise BenchmarkError(f"Release file differs from the pinned revision: {relative}")
+            if hashlib.file_digest(stream, "sha256").hexdigest() != entry.get("sha256"):
+                raise BenchmarkError(f"Benchmark file does not match its published checksum: {relative}")
     return snapshot
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Download or verify the official CamAct Hard400 snapshot.")
+    parser = argparse.ArgumentParser(description="Download or verify the CamAct-Benchmark dataset.")
     parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA_DIR, help="Local download cache")
-    parser.add_argument("--snapshot", type=Path, help="Verify an existing complete dataset without downloading")
-    parser.add_argument("--offline", action="store_true", help="Use only the completed local download cache")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--snapshot", type=Path, help="Verify an existing complete dataset without downloading")
+    selection.add_argument("--revision", help="Hugging Face commit, tag, or branch (default: current dataset)")
+    parser.add_argument("--offline", action="store_true", help="Verify a cached snapshot without contacting Hugging Face")
     parser.add_argument("--max-workers", type=int, default=8)
     parser.add_argument("--token-file", type=Path, help="Optional HF token file for authenticated access")
     args = parser.parse_args()
@@ -454,9 +482,8 @@ def main() -> None:
         if args.snapshot:
             snapshot = verify_release_snapshot(project_path(args.snapshot))
         else:
-            with lease(project_path(args.data_dir), offline=args.offline, max_workers=args.max_workers,
-                       token_file=args.token_file) as snapshot:
-                snapshot = validate_release(snapshot)
+            snapshot = ensure(project_path(args.data_dir), revision=args.revision, offline=args.offline,
+                              max_workers=args.max_workers, token_file=args.token_file)
         print(snapshot)
     except (BenchmarkError, OSError, ValueError) as exc:
         parser.exit(2, str(exc) + "\n")

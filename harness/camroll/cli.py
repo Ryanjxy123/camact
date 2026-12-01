@@ -10,7 +10,7 @@ from benchmark.paths import PROJECT_ROOT, validate_release
 def main(argv=None):
     p = argparse.ArgumentParser(description='CamRoll Original memory + CamAct actions')
     p.add_argument('--config', type=Path, default=PROJECT_ROOT / 'configs/camroll.example.json')
-    p.add_argument('--benchmark-root', help='Verified Hard400 snapshot')
+    p.add_argument('--benchmark-root', help='Verified Benchmark snapshot')
     sub = p.add_subparsers(dest='command', required=True)
     sub.add_parser('config')
     sub.add_parser('verify-source')

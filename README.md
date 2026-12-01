@@ -24,7 +24,7 @@ uses visual evidence, user requirements, and action results to guide each turn.
 
 ## CamAct Benchmark
 
-The **Hard400** test split contains **400 tasks** (20 per user), grounded in
+The **CamAct-Benchmark** test split contains **400 tasks** (20 per user), grounded in
 **15,606 album photos** from **20 users**, with **2,424 rubric checks**. Each
 task pairs an album and user request with a simulated workspace, application
 tools, and a human-reviewed rubric.
@@ -82,21 +82,23 @@ Evaluator. Additional runtimes are listed under [Optional harnesses](#optional-h
 
 ## Dataset Preparation
 
-The benchmark data is distributed on Hugging Face. The repository downloader verifies
-Hard400 revision `8db6589a9cfe0cffa8473d6221fea6412091eff7` and prints the
-snapshot path. [CamAct-Benchmark on Hugging Face](https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark)
+The CamAct benchmark dataset is available on [Hugging Face](https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark). Use the provided download script to retrieve the dataset and prepare it for evaluation.
 
 ```bash
 python scripts/download_benchmark.py
 ```
 
-The default cache is `data/`. A verified snapshot contains `tasks/`, `users/`,
-`tasks.jsonl`, and scoring metadata. Use `--data-dir` for an alternate cache,
-`--offline` to check a populated cache, or
+The script downloads the current dataset by default and prints the verified
+snapshot path. Evaluation uses the most recently prepared snapshot in the
+default `data/` cache. Use `--revision REVISION` for a specific Hugging Face
+commit, tag, or branch. Use `--offline` to verify the active cached snapshot.
+With both options, specify a cached commit SHA.
+
+Use `--data-dir` for an alternate cache or
 `python scripts/download_benchmark.py --snapshot /path/to/snapshot` to verify
-an independently downloaded snapshot. Set `CAMACT_BENCHMARK_ROOT` to the
-printed snapshot path when using an alternate location. Run and evaluation
-commands also accept `--benchmark-root`.
+an existing dataset. Set `CAMACT_BENCHMARK_ROOT` to the printed snapshot path
+when using an alternate location, or pass `--benchmark-root` to run and
+evaluation commands.
 
 ## Model Configuration
 
@@ -116,7 +118,7 @@ use `openai-chat`. Export the credentials under the configured
 
 ## Quick Start
 
-Run one Hard400 task with CamAct-CLAR.
+Run one benchmark task with CamAct-CLAR.
 
 ```bash
 python -m harness.clar run --config configs/canonical.local.json \
@@ -140,7 +142,7 @@ python scripts/run_benchmark.py --harness clar --config configs/canonical.local.
   --users 10129939_N08 --tasks task_001 task_003 --parallel 2 --output runs/clar-subset
 
 python scripts/run_benchmark.py --harness clar --config configs/canonical.local.json \
-  --all-users --parallel 6 --output runs/clar-hard400
+  --all-users --parallel 6 --output runs/clar-benchmark
 ```
 
 The output `summary.json` reports Step Reward, Pass Rate, the effective
@@ -248,7 +250,7 @@ selectable via `CAMACT_FFMPEG`.
 
 ## Reproducing Results
 
-For the paper's main comparison, use the pinned Hard400 snapshot, DeepSeek-V4.1-Flash
+For the paper's main comparison, use CamAct-Benchmark, DeepSeek-V4.1-Flash
 as the agent, and Qwen3.8-27B at temperature 0 as both simulator and judge.
 The paper uses 50 agent steps, 10 simulator replies, a 30-minute task timeout,
 and an agent output budget of 2,048 tokens per request. These settings are in

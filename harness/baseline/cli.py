@@ -1004,7 +1004,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--config", help="Independent Agent/Simulator/Judge role configuration; defaults to configs/canonical.example.json.")
     run.add_argument("--user-id", required=True)
     run.add_argument("--tasks", nargs="+", required=True)
-    run.add_argument("--benchmark-root", help="Verified Hard400 snapshot")
+    run.add_argument("--benchmark-root", help="Verified Benchmark snapshot")
     run.add_argument("--parallel", type=int)
     run.add_argument("--max-steps", type=int)
     run.add_argument("--max-simulator-turns", type=int)
@@ -1038,7 +1038,7 @@ def build_parser() -> argparse.ArgumentParser:
     evaluate = sub.add_parser("evaluate", help="re-evaluate a Baseline run with the existing Unified Evaluator")
     evaluate.add_argument("--run-dir", required=True)
     evaluate.add_argument("--config")
-    evaluate.add_argument("--benchmark-root", help="Verified Hard400 snapshot")
+    evaluate.add_argument("--benchmark-root", help="Verified Benchmark snapshot")
     evaluate.add_argument("--judge", choices=["off", "env", "replay"], default="env")
     evaluate.set_defaults(function=cmd_evaluate)
     return parser

@@ -1,4 +1,4 @@
-"""CamAct Hard400 Section 3.2 metrics for grader-produced evidence scores."""
+"""CamAct benchmark metrics for grader-produced evidence scores."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from pathlib import Path
 from statistics import fmean
 
 
+# Published rubric identifier used by datasets and saved evaluation records.
 CONTRACT = "camact.hard400.rubric"
 DIMENSIONS = {"outcome_correctness", "execution_state", "context_grounding",
               "interaction_adaptation"}
@@ -38,7 +39,7 @@ def rubric_sha256(declaration):
 def load_rubric(task, declaration):
     """Validate the ordered official rubric, including all source bindings."""
     if not isinstance(declaration, dict) or declaration.get("contract") != CONTRACT:
-        raise ValueError("task must declare the Hard400 scoring contract")
+        raise ValueError("task must declare the CamAct scoring contract")
     components = {item["id"]: item for item in task["scoring_components"]}
     gates = {item["id"]: item for item in task["safety_checks"] if item.get("mandatory")}
     sources = {

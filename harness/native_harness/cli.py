@@ -14,7 +14,7 @@ def main():
     for option in ("harness", "user", "task", "output"):
         run.add_argument("--" + option, required=True, **({"choices": NAMES} if option == "harness" else {}))
     run.add_argument("--save-artifacts", action="store_true", help="Retain complete raw evidence after Unified Evaluator finishes")
-    run.add_argument("--benchmark-root", help="Verified Hard400 snapshot")
+    run.add_argument("--benchmark-root", help="Verified Benchmark snapshot")
     run.add_argument("--evaluation-python", help="Explicit Python 3.13 evaluator executable")
     run.add_argument("--token-tracking", action=argparse.BooleanOptionalAction, default=None,
                      help="Collect Agent model usage; default off")

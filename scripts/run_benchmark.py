@@ -9,7 +9,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmark.paths import HF_REVISION, PROJECT_ROOT, project_path, validate_release
+from benchmark.paths import PROJECT_ROOT, dataset_revision, project_path, validate_release
 from benchmark.scoring.adapter import CONTRACT, invalid_task, summarize_tasks
 from evaluation.camact_eval.aggregation import _exclusion_reason
 from evaluation.camact_eval.schema import validate_evaluation_result_document
@@ -64,7 +64,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--harness", choices=HARNESS, required=True)
     parser.add_argument("--config", required=True)
-    parser.add_argument("--benchmark-root", help="Verified Hard400 snapshot")
+    parser.add_argument("--benchmark-root", help="Verified Benchmark snapshot")
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--users", nargs="+")
     scope.add_argument("--all-users", action="store_true")
@@ -88,7 +88,7 @@ def main():
                 data_path = json.loads(project_path(formal_path).read_text()).get("benchmark_root")
         dataset = validate_release(args.benchmark_root or os.environ.get("CAMACT_BENCHMARK_ROOT") or data_path)
         output = project_path(args.output)
-        rows = [json.loads(line) for line in (dataset / "tasks.jsonl").read_text().splitlines() if line]
+        rows = [json.loads(line) for line in (dataset / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if line]
         scoped = [row for row in rows if not args.users or row["user_id"] in args.users]
         missing_users = set(args.users or ()) - {row["user_id"] for row in scoped}
         if missing_users:
@@ -100,7 +100,7 @@ def main():
             raise ValueError(f"Unknown tasks in selected users: {', '.join(missing_tasks)}")
         selected = [row for row in scoped if not args.tasks or any(matches(row, task) for task in args.tasks)]
         commands, result_paths = run_plan(args, selected, dataset, output)
-        plan = {"harness": args.harness, "dataset_revision": HF_REVISION,
+        plan = {"harness": args.harness, "dataset_revision": dataset_revision(dataset),
                 "tasks": [{"user_id": row["user_id"], "task_id": row["task_id"],
                            "task": row["task_folder"]} for row in selected],
                 "commands": commands, "result_paths": [str(path.relative_to(output)) for path in result_paths]}

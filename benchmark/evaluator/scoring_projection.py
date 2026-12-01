@@ -1,4 +1,4 @@
-"""Verify official Hard400 rubric bindings and support archived projections."""
+"""Verify official benchmark rubric bindings and support archived projections."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -119,7 +119,7 @@ def verify_rubric_projection(path, task_dir, task_id, declaration):
             or Path(row["task_path"]) != relative
             or row["rubric_check_count"] != len(declaration["checks"])
             or row["rubric_sha256"] != rubric_sha256(declaration)):
-        raise ValueError(f"scoring projection does not match the official Hard400 rubric: {task_id}")
+        raise ValueError(f"scoring projection does not match the official benchmark rubric: {task_id}")
 
 
 @lru_cache(maxsize=8)

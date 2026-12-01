@@ -225,7 +225,7 @@ class UnifiedEvaluator:
             for root in (self.benchmark_root, self.benchmark_root / "benchmark")
         )
         if self.official and self.scoring_policy != LEGACY:
-            raise ValueError("Hard400 terminal outcomes are scored by the official rubric")
+            raise ValueError("Benchmark terminal outcomes are scored by the official rubric")
         self.scoring_projection = str(Path(scoring_projection).expanduser().resolve()) if scoring_projection else None
         if judge not in {"off", "env", "replay"}:
             raise ValueError("judge must be one of: off, env, replay")
