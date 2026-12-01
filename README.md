@@ -1,17 +1,17 @@
+<p align="center">
+  <img src="assets/banner.png" alt="CamAct: From Personal Visual Memories to Actions" width="100%">
+</p>
+
 <!-- Resource badge URLs
 Paper = (add the arXiv URL after publication)
 Project Page = https://ryanjxy123.github.io/camact/
 Leaderboard = https://ryanjxy123.github.io/camact/leaderboard/
 -->
 <p align="center">
-  <img src="https://img.shields.io/badge/arXiv-Paper%20%C2%B7%20Soon-FFCAD8?style=flat-square&amp;labelColor=FFE6ED&amp;logo=arxiv&amp;logoColor=A62D49" alt="arXiv Paper (coming soon)" height="18">
-  <a href="https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-CamAct--Benchmark-FFE36A?style=flat-square&amp;labelColor=FFF3BC" alt="Dataset | CamAct-Benchmark" height="18"></a>
-  <img src="https://img.shields.io/badge/Project-Page%20%C2%B7%20Soon-C8ECAF?style=flat-square&amp;labelColor=E9F8DE&amp;logo=github&amp;logoColor=345B3A" alt="Project Page (coming soon)" height="18">
-  <img src="https://img.shields.io/badge/%F0%9F%8F%86%20Benchmark-Leaderboard%20%C2%B7%20Soon-E3CFFF?style=flat-square&amp;labelColor=F3E9FF" alt="Benchmark Leaderboard (coming soon)" height="18">
-</p>
-
-<p align="center">
-  <img src="assets/banner.png" alt="CamAct: From Personal Visual Memories to Actions" width="100%">
+  <img src="https://img.shields.io/badge/arXiv-Paper%20%C2%B7%20Soon-F39A9F?style=flat&amp;labelColor=595959&amp;logo=arxiv&amp;logoColor=white" alt="arXiv Paper (coming soon)" height="18">
+  <a href="https://huggingface.co/datasets/Ryanjxy/CamAct-Benchmark"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-CamAct--Benchmark-FFE165?style=flat&amp;labelColor=595959" alt="Dataset | CamAct-Benchmark" height="18"></a>
+  <img src="https://img.shields.io/badge/Project-Page%20%C2%B7%20Soon-A9D694?style=flat&amp;labelColor=595959&amp;logo=github&amp;logoColor=white" alt="Project Page (coming soon)" height="18">
+  <img src="https://img.shields.io/badge/%F0%9F%8F%86%20Benchmark-Leaderboard%20%C2%B7%20Soon-C9B4ED?style=flat&amp;labelColor=595959" alt="Benchmark Leaderboard (coming soon)" height="18">
 </p>
 
 ## Overview
